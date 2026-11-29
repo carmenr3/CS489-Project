@@ -1,0 +1,82 @@
+# lines 34-35 have dates which the user has to enter. The parameter would be the month and year.
+# indexes
+db.listings.createIndex({city: 1, neighbourhood: 1})
+db.calendar.createIndex({ city: 1, listing_id: 1, date: 1, available: 1})
+
+# query
+db.neighbourhoods.aggregate([
+  {
+    $lookup: {
+      from: "listings",
+      let: {
+        cityName: "$city",
+        area: "$neighbourhood"
+      },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ["$city", "$$cityName"] },
+                { $eq: ["$neighbourhood", "$$area"] }
+              ]
+            }
+          }
+        },
+        {
+          $lookup: {
+            from: "calendar",
+            let: {
+              listingId: "$listing_id",
+              listingCity: "$city"
+            },
+            pipeline: [
+              {
+                $match: {
+                  available: true,
+                  date: {
+                    $gte: ISODate("2027-03-01"),
+                    $lt: ISODate("2027-04-01")
+                  },
+                  $expr: {
+                    $and: [
+                      { $eq: ["$listing_id", "$$listingId"] },
+                      { $eq: ["$city", "$$listingCity"] }
+                    ]
+                  }
+                }
+              },
+              { $limit: 1 }
+            ],
+            as: "listingAvail"
+          }
+        },
+        {
+          $match: {
+            "listingAvail.0": { $exists: true }
+          }
+        },
+        { $limit: 1 }
+      ],
+      as: "listingExist"
+    }
+  },
+  {
+    $match: {
+      "listingExist.0": { $exists: false }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      city: 1,
+      neighbourhood: 1
+    }
+  },
+  {
+    $sort: {
+      city: 1,
+      neighbourhood: 1
+    }
+  }
+])
