@@ -1,0 +1,14 @@
+Project_Folder/
+│
+├── app.py
+├── queries.py
+├── .env
+│
+├── static/
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+│
+└── .venv/
+
+make sure to create the indexes in mongo db before running the application
